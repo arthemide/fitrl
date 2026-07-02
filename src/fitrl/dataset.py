@@ -87,7 +87,9 @@ def build_samples(
     for idx, dt in enumerate(calendar):
         if dt not in split_dates or idx < window:
             continue
-        day_window = [features_by_date[calendar[idx - window + j]] for j in range(window)]
+        day_window = [
+            features_by_date[calendar[idx - window + j]] for j in range(window)
+        ]
         prompt = format_prompt(day_window)
         label = features_by_date[dt].label.value
         samples.append({"prompt": prompt, "completion": f' "{label}"}}'})

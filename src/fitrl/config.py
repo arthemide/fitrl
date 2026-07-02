@@ -1,5 +1,9 @@
 from pathlib import Path
 
+from pydantic import BaseModel
+
+ATHLETE_JSON = Path("athlete.json")
+ATHLETE_TEMPLATE = Path("athlete.json.template")
 
 RAW_DIR = Path("data/raw")
 PROCESSED_DIR = Path("data/processed")
@@ -23,3 +27,23 @@ EMBARGO_SESSIONS = 4
 WINDOW = 5
 BASE_MODEL = "meta-llama/Llama-3.2-3B-Instruct"
 LORA_RANK = 8
+
+
+class AthleteProfile(BaseModel):
+    hr_max: int
+    # Z1..Z5 HR zone upper bounds (bpm); refresh with `fitrl zones`.
+    run_hr_zones: list[int]
+    intervals_athlete_id: str
+
+
+def load_athlete(path: Path = ATHLETE_JSON) -> AthleteProfile:
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} not found. Copy {ATHLETE_TEMPLATE} to {path} "
+            "and fill in your values."
+        )
+    return AthleteProfile.model_validate_json(path.read_text())
+
+
+def save_athlete(profile: AthleteProfile, path: Path = ATHLETE_JSON) -> None:
+    path.write_text(profile.model_dump_json(indent=2) + "\n")

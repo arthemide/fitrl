@@ -6,12 +6,9 @@ import fitparse
 
 from pathlib import Path
 
-from fitrl.config import PROCESSED_DIR, RAW_DIR
-from fitrl.intervals import RUN_HR_ZONES
+from fitrl.config import PROCESSED_DIR, RAW_DIR, load_athlete
 from fitrl.pydantic import Labels, Session, ZonesDurations
 
-# Z5 is everything above the Z4 bound, so drop the Z5 max.
-z1_threshold, z2_threshold, z3_threshold, z4_threshold = RUN_HR_ZONES[:-1]
 EASY_THRESHOLD = 90
 
 
@@ -44,7 +41,11 @@ def parse_session(fitfile: fitparse.FitFile) -> Session:
     return Session(**session_data)
 
 
-def parse_zones(fitfile: fitparse.FitFile) -> tuple[ZonesDurations | None, float]:
+def parse_zones(
+    fitfile: fitparse.FitFile, zone_bounds: list[int]
+) -> tuple[ZonesDurations | None, float]:
+    # Z5 is everything above the Z4 bound, so drop the Z5 max.
+    z1_threshold, z2_threshold, z3_threshold, z4_threshold = zone_bounds[:-1]
     zone_durations = ZonesDurations()
     records = []
     for record in fitfile.get_messages("record"):
@@ -103,11 +104,12 @@ def run_parse() -> None:
     files: list[Path] = list(RAW_DIR.glob("*.fit"))
     output_path = PROCESSED_DIR / "output.csv"
     sessions: list[Session] = []
+    zone_bounds = load_athlete().run_hr_zones
 
     for file_path in track(files, description="Processing FIT files"):
         file = fitparse.FitFile(str(file_path))
         session = parse_session(file)
-        zone_durations, total_hr_duration = parse_zones(file)
+        zone_durations, total_hr_duration = parse_zones(file, zone_bounds)
         if zone_durations is not None:
             for zone, duration in zone_durations.model_dump().items():
                 setattr(

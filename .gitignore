@@ -3,4 +3,5 @@ data/processed
 data/annotations
 __pycache__
 .env
+athlete.json
 .DS_Store
