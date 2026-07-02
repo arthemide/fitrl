@@ -3,31 +3,34 @@ import os
 from datasets import Dataset
 from peft import LoraConfig
 from trl import SFTConfig, SFTTrainer
-import trackio
 
-SPACE_ID = os.getenv("TRACKIO_SPACE_ID")
+from fitrl.config import BASE_MODEL, LORA_RANK
 
 
 def run_train(
     data_dir: str = "data/processed",
     output_dir: str = "output/sft",
+    base_model: str = BASE_MODEL,
+    lora_rank: int = LORA_RANK,
 ) -> None:
-    if not SPACE_ID:
-        raise ValueError("TRACKIO_SPACE_ID environment variable is not set.")
+    space_id = os.getenv("TRACKIO_SPACE_ID")
+    if space_id:
+        import trackio
 
-    trackio.init(project="fitrl-sft", space_id=SPACE_ID)
+        trackio.init(project="fitrl-sft", space_id=space_id)
 
     train_dataset = Dataset.from_json(f"{data_dir}/train.jsonl")
     val_dataset = Dataset.from_json(f"{data_dir}/val.jsonl")
 
+    lora_alpha = lora_rank * 2
     peft_config = LoraConfig(
-        r=8,
-        lora_alpha=16,
+        r=lora_rank,
+        lora_alpha=lora_alpha,
         target_modules=["q_proj", "v_proj"],
         lora_dropout=0.05,
         task_type="CAUSAL_LM",
-        rank_pattern={"default": 8},
-        alpha_pattern={"default": 16},
+        rank_pattern={"default": lora_rank},
+        alpha_pattern={"default": lora_alpha},
     )
 
     training_args = SFTConfig(
@@ -39,11 +42,11 @@ def run_train(
         eval_strategy="epoch",
         save_strategy="epoch",
         load_best_model_at_end=True,
-        report_to="trackio",
+        report_to="trackio" if space_id else "none",
     )
 
     trainer = SFTTrainer(
-        model="meta-llama/Llama-3.2-3B-Instruct",
+        model=base_model,
         train_dataset=train_dataset,
         eval_dataset=val_dataset,
         peft_config=peft_config,

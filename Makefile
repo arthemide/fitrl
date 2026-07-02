@@ -28,20 +28,24 @@ setup-dev:
 
 .PHONY: parse ## 🏃 Parse .fit files → data/processed/output.csv
 parse:
-	uv run python -m pipeline.parse
+	uv run fitrl parse
 
 .PHONY: annotate ## ✍️  Interactive session annotation
 annotate:
-	uv run python -m pipeline.annotate
+	uv run fitrl annotate
 
 .PHONY: split ## 🪓 Split data before training
 split:
-	uv run python -m pipeline.split
+	uv run fitrl split
 
 .PHONY: dataset ## 📦 Build SFT dataset
 dataset:
-	uv run python -m pipeline.dataset
+	uv run fitrl dataset
 
-.PHONY: train ## 🚀 Run SFT training on Modal
+.PHONY: train ## 🚀 Run SFT training locally
 train:
-	modal run pipeline/modal_runner.py::run
+	uv run fitrl train
+
+.PHONY: train-modal ## ☁️  Run SFT training on Modal
+train-modal:
+	uv run modal run src/fitrl/modal_runner.py::run
