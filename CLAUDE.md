@@ -4,8 +4,8 @@ RL pipeline on an LLM to recommend the next day's recovery decision (rest / easy
 
 ## Domain
 
-- **HR_MAX**: 187 bpm
-- **Heart rate zones**: Z1 < 70% | Z2 70–80% | Z3 80–87% | Z4 87–93% | Z5 > 93%
+- **Athlete profile** (`athlete.json`, git-ignored; template in `athlete.json.template`): HR_MAX, HR zone upper bounds (bpm), intervals.icu athlete id
+- **Heart rate zones**: actual bpm bounds from intervals.icu, synced via `fitrl zones`
 - **Decision classes**:
   - `rest`: no session that day (day absent from the CSV)
   - `easy`: `pct_z1 + pct_z2 > 90%`
@@ -51,4 +51,4 @@ One row per `.fit` file (one session).
 
 - One function per responsibility (`parse_session`, `parse_zones`)
 - No `print` in business logic functions
-- Zone thresholds derived from `HR_MAX`, never hardcoded
+- Zone thresholds come from the athlete profile (`athlete.json`), never hardcoded in source

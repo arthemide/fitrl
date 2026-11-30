@@ -6,11 +6,10 @@ from pathlib import Path
 import pandas as pd
 from pydantic import BaseModel, Field
 
-from pipeline.config import OUTPUT_CSV, PROCESSED_DIR
-from pipeline.pydantic import Labels, Zones
-from pipeline.split import Split
-
-WINDOW = 5
+from fitrl.config import OUTPUT_CSV, PROCESSED_DIR
+from fitrl.config import WINDOW as DEFAULT_WINDOW
+from fitrl.pydantic import Labels, Zones
+from fitrl.split import Split
 
 PROMPT_TEMPLATE = """\
 You are a running coach. Given the athlete's last {window} days, predict tomorrow's optimal decision.
@@ -74,20 +73,24 @@ def fill_rest_days(features_by_date: dict[str, DayFeatures]) -> None:
 def format_prompt(window: list[DayFeatures]) -> str:
     """Format a prompt for the LLM given a window of DayFeatures."""
     lines = [f"Day -{len(window) - i}: {f.format()}" for i, f in enumerate(window)]
-    return PROMPT_TEMPLATE.format(window=WINDOW, days="\n".join(lines))
+    return PROMPT_TEMPLATE.format(window=len(window), days="\n".join(lines))
 
 
 def build_samples(
-    features_by_date: dict[str, DayFeatures], split_dates: set[str]
+    features_by_date: dict[str, DayFeatures],
+    split_dates: set[str],
+    window: int = DEFAULT_WINDOW,
 ) -> list[dict[str, str]]:
     """Build prompt/completion pairs for dates in split_dates."""
     calendar = sorted(features_by_date.keys())
     samples: list[dict[str, str]] = []
     for idx, dt in enumerate(calendar):
-        if dt not in split_dates or idx < WINDOW:
+        if dt not in split_dates or idx < window:
             continue
-        window = [features_by_date[calendar[idx - WINDOW + j]] for j in range(WINDOW)]
-        prompt = format_prompt(window)
+        day_window = [
+            features_by_date[calendar[idx - window + j]] for j in range(window)
+        ]
+        prompt = format_prompt(day_window)
         label = features_by_date[dt].label.value
         samples.append({"prompt": prompt, "completion": f' "{label}"}}'})
     return samples
@@ -100,13 +103,13 @@ def write_jsonl(samples: list[dict[str, str]], path: Path) -> None:
             f.write(json.dumps(sample) + "\n")
 
 
-if __name__ == "__main__":
+def run_dataset(window: int = DEFAULT_WINDOW) -> None:
     output_df = pd.read_csv(OUTPUT_CSV)
     features_by_date = build_day_features(output_df)
     fill_rest_days(features_by_date)
 
     for split in [Split.TRAIN, Split.VAL]:
         split_df = pd.read_csv(PROCESSED_DIR / f"{split.value}.csv")
-        samples = build_samples(features_by_date, set(split_df["date"]))
+        samples = build_samples(features_by_date, set(split_df["date"]), window=window)
         write_jsonl(samples, PROCESSED_DIR / f"{split.value}.jsonl")
         print(f"{split.value.capitalize()} samples: {len(samples)}")
