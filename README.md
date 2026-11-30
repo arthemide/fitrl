@@ -7,8 +7,6 @@ An end-to-end **RL pipeline on an LLM** that recommends the next day's recovery 
 
 The model learns personal recovery patterns that a generic LLM cannot know: it reads a sliding window of past sessions (pace, HR, zones, duration, elevation) and predicts the decision whose delayed outcome - better pace at equal HR on the following easy run - was historically best.
 
-See [CONTEXT.md](CONTEXT.md) for the full rationale and roadmap.
-
 ---
 
 ## Install
@@ -77,7 +75,6 @@ The full CSV schema (columns, zone weighting, reward definition) lives in [CLAUD
 | File | Audience |
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | technical reference - domain rules, CSV schema, conventions |
-| [CONTEXT.md](CONTEXT.md) | project rationale, RL framing, pipeline roadmap |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | dev setup and workflow |
 | [SECURITY.md](SECURITY.md) | vulnerability reporting and data handling |
 

@@ -1,7 +1,6 @@
 # Contributing to fitrl
 
 Domain rules, CSV schema, stack, and conventions: see [CLAUDE.md](CLAUDE.md).
-Project context and pipeline roadmap: see [CONTEXT.md](CONTEXT.md).
 
 ## Setup
 

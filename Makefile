@@ -50,6 +50,10 @@ dataset:
 train:
 	uv run fitrl train
 
+.PHONY: upload-data ## ⬆️  Upload data/processed to the Modal fitrl-data volume
+upload-data:
+	uv run modal volume put fitrl-data data/processed /processed --force
+
 .PHONY: train-modal ## ☁️  Run SFT training on Modal
-train-modal:
+train-modal: upload-data
 	uv run modal run src/fitrl/modal_runner.py::run
